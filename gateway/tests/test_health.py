@@ -43,6 +43,8 @@ def valid_packet_data() -> dict[str, object]:
         "node_id": "garden-node-001",
         "sequence": 42,
         "timestamp": "2026-07-30T02:15:00Z",
+        "latitude": 41.8240,
+        "longitude": -71.4128,
         "battery_voltage": 3.91,
         "readings": {
             "air_temperature_c": 27.4,
@@ -66,6 +68,8 @@ def test_telemetry_schema_validation() -> None:
 
     assert packet.node_id == "garden-node-001"
     assert packet.timestamp == datetime(2026, 7, 30, 2, 15, tzinfo=UTC)
+    assert packet.latitude == 41.8240
+    assert packet.longitude == -71.4128
 
 
 def test_missing_optional_sensor_values() -> None:
@@ -94,15 +98,26 @@ def test_invalid_battery_voltage() -> None:
         TelemetryPacket.model_validate(data)
 
 
+def test_invalid_coordinates() -> None:
+    data = valid_packet_data()
+    data["latitude"] = 120.0
+    data["longitude"] = -200.0
+
+    with pytest.raises(ValidationError):
+        TelemetryPacket.model_validate(data)
+
+
 def test_packet_sequence_parsing() -> None:
     payload = (
         b'{"schema_version":1,"node_id":"garden-node-001","sequence":99,'
-        b'"timestamp":"2026-07-30T02:15:00Z","battery_voltage":3.9,"readings":{}}'
+        b'"timestamp":"2026-07-30T02:15:00Z","latitude":41.824,'
+        b'"longitude":-71.4128,"battery_voltage":3.9,"readings":{}}'
     )
 
     packet = parse_packet(payload)
 
     assert packet.sequence == 99
+    assert packet.latitude == 41.824
 
 
 def test_database_insertion(settings: Settings) -> None:
@@ -121,3 +136,5 @@ def test_database_insertion(settings: Settings) -> None:
     assert row is not None
     assert row.node_id == "garden-node-001"
     assert row.sequence == 42
+    assert row.latitude == 41.8240
+    assert row.longitude == -71.4128

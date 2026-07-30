@@ -20,6 +20,8 @@ class TelemetryPacket(BaseModel):
     node_id: NodeId
     sequence: int = Field(ge=0)
     timestamp: datetime
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     battery_voltage: float = Field(gt=0, le=6)
     readings: SensorReadings
 

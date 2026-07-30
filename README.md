@@ -71,6 +71,7 @@ demsys/sensors/garden-node-001/telemetry
 ```
 
 For host execution, `MQTT_HOST` defaults to `localhost` in the receiver package.
+Set `DEMSYS_NODE_LATITUDE` and `DEMSYS_NODE_LONGITUDE` to control the coordinates included in each mock telemetry packet.
 
 ## Tests and Quality Checks
 
@@ -99,4 +100,3 @@ See [docs/raspberry-pi-setup.md](docs/raspberry-pi-setup.md) for preparation not
 ## Planned LoRa Integration
 
 The future receiver should read LoRa packets from an SPI-connected radio module on the Raspberry Pi, validate packet framing, convert payloads into the documented telemetry schema, and publish to the same MQTT topic pattern already used by the mock publisher.
-

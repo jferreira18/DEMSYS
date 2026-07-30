@@ -30,6 +30,8 @@ def store_telemetry_packet(
         sequence=packet.sequence,
         sensor_timestamp=packet.timestamp,
         received_at=datetime.now(UTC),
+        latitude=packet.latitude,
+        longitude=packet.longitude,
         battery_voltage=packet.battery_voltage,
         air_temperature_c=packet.readings.air_temperature_c,
         air_humidity_pct=packet.readings.air_humidity_pct,

@@ -26,18 +26,27 @@ class PublisherSettings(BaseSettings):
         validation_alias="MQTT_PUBLISH_TOPIC",
     )
     node_id: str = Field(default="garden-node-001", validation_alias="DEMSYS_NODE_ID")
+    node_latitude: float = Field(default=41.8240, validation_alias="DEMSYS_NODE_LATITUDE")
+    node_longitude: float = Field(default=-71.4128, validation_alias="DEMSYS_NODE_LONGITUDE")
     publish_interval_seconds: float = Field(
         default=10.0, validation_alias="PUBLISH_INTERVAL_SECONDS"
     )
     log_level: str = Field(default="INFO", validation_alias="LOG_LEVEL")
 
 
-def create_packet(node_id: str, sequence: int) -> TelemetryPacket:
+def create_packet(
+    node_id: str,
+    sequence: int,
+    latitude: float = 41.8240,
+    longitude: float = -71.4128,
+) -> TelemetryPacket:
     return TelemetryPacket(
         schema_version=1,
         node_id=node_id,
         sequence=sequence,
         timestamp=datetime.now(UTC),
+        latitude=latitude,
+        longitude=longitude,
         battery_voltage=round(random.uniform(3.55, 4.15), 2),
         readings=SensorReadings(
             air_temperature_c=round(random.uniform(18.0, 34.0), 1),
@@ -90,7 +99,12 @@ def main() -> None:
     sequence = 0
     try:
         while not should_stop[0]:
-            packet = create_packet(settings.node_id, sequence)
+            packet = create_packet(
+                settings.node_id,
+                sequence,
+                settings.node_latitude,
+                settings.node_longitude,
+            )
             payload = packet.model_dump_json()
             result = client.publish(settings.mqtt_topic, payload, qos=1)
             result.wait_for_publish(timeout=5)

@@ -22,6 +22,8 @@ demsys/sensors/+/telemetry
   "node_id": "garden-node-001",
   "sequence": 42,
   "timestamp": "2026-07-30T02:15:00Z",
+  "latitude": 41.824,
+  "longitude": -71.4128,
   "battery_voltage": 3.91,
   "readings": {
     "air_temperature_c": 27.4,
@@ -41,6 +43,8 @@ demsys/sensors/+/telemetry
 | `node_id` | string | none | yes | no | Stable node identifier. Use letters, numbers, underscores, and hyphens. |
 | `sequence` | integer | count | yes | no | Monotonic packet counter from the node. Must be zero or greater. |
 | `timestamp` | string | UTC ISO 8601 | yes | no | Sensor-side timestamp. Naive timestamps are rejected. |
+| `latitude` | number | decimal degrees | no | yes | Optional node latitude. Valid range is `-90` to `90`. |
+| `longitude` | number | decimal degrees | no | yes | Optional node longitude. Valid range is `-180` to `180`. |
 | `battery_voltage` | number | volts | yes | no | Must be greater than `0` and less than or equal to `6`. |
 | `readings` | object | none | yes | no | Container for optional sensor measurements. |
 | `readings.air_temperature_c` | number | degrees Celsius | no | yes | Optional air temperature. |
@@ -50,8 +54,8 @@ demsys/sensors/+/telemetry
 | `readings.light_lux` | number | lux | no | yes | Optional light level. |
 
 Individual sensor values may be absent or `null`. Nodes do not need to report every measurement in every packet.
+Coordinates may also be absent or `null` for nodes without known location metadata.
 
 ## Versioning
 
 The `schema_version` field allows the gateway to reject unknown packet shapes before storing them. Version `1` is the only supported schema in this MVP.
-

@@ -18,6 +18,8 @@ class TelemetryReading(Base):
     sequence: Mapped[int] = mapped_column(Integer, nullable=False)
     sensor_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     received_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    latitude: Mapped[float | None] = mapped_column(Float, nullable=True)
+    longitude: Mapped[float | None] = mapped_column(Float, nullable=True)
     battery_voltage: Mapped[float] = mapped_column(Float, nullable=False)
     air_temperature_c: Mapped[float | None] = mapped_column(Float, nullable=True)
     air_humidity_pct: Mapped[float | None] = mapped_column(Float, nullable=True)

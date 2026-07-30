@@ -19,6 +19,8 @@ class TelemetryPacket(BaseModel):
     node_id: NodeId
     sequence: int = Field(ge=0)
     timestamp: datetime
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
     battery_voltage: float = Field(gt=0, le=6)
     readings: SensorReadings
 
@@ -39,6 +41,8 @@ class TelemetryReadingResponse(BaseModel):
     sequence: int
     sensor_timestamp: datetime
     received_at: datetime
+    latitude: float | None
+    longitude: float | None
     battery_voltage: float
     air_temperature_c: float | None
     air_humidity_pct: float | None
