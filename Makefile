@@ -33,7 +33,7 @@ typecheck:
 	cd receiver && ../$(RECEIVER_PY) -m mypy src tests
 
 mock:
-	cd receiver && ../$(RECEIVER_PY) -m demsys_receiver.mock_publisher
+	cd receiver && MQTT_HOST=localhost ../receiver/.venv/bin/python -m demsys_receiver.mock_publisher
 
 verify:
 	./scripts/verify-stack.sh
