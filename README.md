@@ -1,102 +1,71 @@
-# demsys-gateway
+# DEMSYS
 
-`demsys-gateway` is an MVP skeleton for a Raspberry Pi 4B environmental-monitoring gateway. It is designed to receive telemetry from ESP32 sensor nodes over LoRa later, publish sensor packets through MQTT, validate and store telemetry locally, expose readings through a FastAPI REST API, and prepare Grafana for local visualization.
+DEMSYS is an environmental monitoring system moving toward physical ESP32 sensor nodes, LoRa telemetry, a Raspberry Pi gateway, MQTT ingestion, local storage, and dashboard/API visibility.
 
-The current project deliberately avoids hardware-specific LoRa code. A host-runnable mock publisher sends realistic MQTT telemetry so the local pipeline can be tested without radios.
+This repository now separates the gateway/backend work from embedded firmware:
 
-## Current MVP Architecture
+- [`demsys-gateway`](demsys-gateway): Raspberry Pi gateway MVP, FastAPI backend, MQTT broker integration, SQLite storage, Grafana provisioning, and mock telemetry publisher.
+- [`firmware/sensor-node`](firmware/sensor-node): PlatformIO firmware for the first physical Heltec ESP32-S3 sensor node.
 
-- FastAPI gateway service receives MQTT telemetry and exposes REST endpoints.
-- Eclipse Mosquitto provides the local MQTT broker.
-- SQLite stores validated telemetry locally through SQLAlchemy 2.x.
-- Grafana is provisioned and ready for future dashboards.
-- The mock receiver publishes simulated telemetry to MQTT.
-- The real LoRa/SPI receiver remains a future host-side process for Raspberry Pi OS.
+The gateway currently remains testable without radios through the mock MQTT publisher documented in [`demsys-gateway/README.md`](demsys-gateway/README.md). The physical node bring-up documented below is the milestone where DEMSYS moved from mock/backend telemetry testing to a functioning environmental sensor node producing real BME280 measurements.
 
-## Prerequisites
+## Sensor Node Firmware / Hardware Development
 
-- Python 3.11 or newer
-- Git
-- Docker
-- Docker Compose
-- Bash for the helper scripts
+DEMSYS has successfully brought up the first physical sensor-node proof of concept.
 
-No system packages are installed by this project. If Docker, Compose, or Python are missing, install them manually before running the stack.
+Current hardware:
 
-## Local Setup
+- Heltec WiFi LoRa 32 V3 / HTIT-WB32LAF
+- ESP32-S3 MCU
+- Integrated SX1262 LoRa radio
+- BME280 environmental sensor
+- BH1750 ambient light sensor available but not yet integrated
+- Waveshare E22-900T22S / SX126x radio available for future Raspberry Pi gateway integration
 
-```bash
-cd demsys-gateway
-./scripts/bootstrap-dev.sh
-```
+Development environment:
 
-The bootstrap script creates:
+- VS Code
+- PlatformIO
+- C++
+- Arduino ESP32 framework
+- Adafruit BME280 library
 
-- `gateway/.venv`
-- `receiver/.venv`
-- `.env` copied from `.env.example` if missing
+Current working status:
 
-## Run With Docker Compose
+- `firmware/sensor-node/` is a PlatformIO project.
+- PlatformIO is configured for `platform = espressif32`, `board = heltec_wifi_lora_32_V3`, `framework = arduino`, and `monitor_speed = 115200`.
+- Windows CP210x USB-to-UART driver installed.
+- USB serial communication with the Heltec board verified.
+- Firmware successfully compiled and flashed to the ESP32-S3.
+- Serial output from the physical board verified.
+- BME280 connected and detected over I2C.
+- Live temperature, relative humidity, and atmospheric pressure readings verified continuously through the PlatformIO serial monitor at 115200 baud.
 
-```bash
-make up
-```
+Current I2C configuration:
 
-Service URLs:
+- SDA: GPIO 41
+- SCL: GPIO 42
+- BME280 address: `0x76`
 
-- API: http://localhost:8000
-- API health: http://localhost:8000/health
-- Readings: http://localhost:8000/api/v1/readings
-- Grafana: http://localhost:3000
-- MQTT: localhost:1883
-
-Stop the stack:
-
-```bash
-make down
-```
-
-## Run the Mock Publisher
-
-In another terminal:
-
-```bash
-make mock
-```
-
-The mock publisher sends one packet every 10 seconds to:
+Current physical data path:
 
 ```text
-demsys/sensors/garden-node-001/telemetry
+BME280
+  -> I2C
+  -> Heltec ESP32-S3
+  -> USB serial
+  -> PlatformIO monitor
 ```
 
-For host execution, `MQTT_HOST` defaults to `localhost` in the receiver package.
-Set `DEMSYS_NODE_LATITUDE` and `DEMSYS_NODE_LONGITUDE` to control the coordinates included in each mock telemetry packet.
+Next milestones:
 
-## Tests and Quality Checks
-
-```bash
-make format
-make lint
-make typecheck
-make test
-```
-
-`make verify` runs `scripts/verify-stack.sh` against a running Compose stack.
-
-## Raspberry Pi Deployment Notes
-
-The Docker images used here are official multi-architecture images suitable for ARM64 Raspberry Pi OS Lite 64-bit. The real LoRa receiver is intentionally not containerized yet because SPI/GPIO access is usually simpler and safer as a host-side process during early hardware bring-up.
-
-See [docs/raspberry-pi-setup.md](docs/raspberry-pi-setup.md) for preparation notes.
-
-## Current Security Limitations
-
-- Mosquitto allows anonymous access for local development.
-- Grafana credentials are example-only and must be changed before deployment.
-- No TLS, MQTT authentication, or API authentication is implemented yet.
-- Do not commit a real `.env` file or production secrets.
-
-## Planned LoRa Integration
-
-The future receiver should read LoRa packets from an SPI-connected radio module on the Raspberry Pi, validate packet framing, convert payloads into the documented telemetry schema, and publish to the same MQTT topic pattern already used by the mock publisher.
+1. Integrate the BH1750 ambient light sensor on the existing I2C bus.
+2. Define a structured DEMSYS telemetry payload.
+3. Enable the Heltec SX1262 LoRa radio.
+4. Transmit sensor telemetry over LoRa.
+5. Receive LoRa telemetry with the Waveshare radio at the gateway.
+6. Integrate the Waveshare receiver with the Raspberry Pi gateway.
+7. Feed physical sensor telemetry into the existing MQTT/backend pipeline.
+8. Add node identification, packet sequencing, authentication/integrity mechanisms, and error handling.
+9. Investigate power optimization and deep sleep.
+10. Begin range and field testing.

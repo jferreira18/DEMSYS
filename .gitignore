@@ -1,4 +1,7 @@
 .env
+.env.*
+!.env.example
+
 .venv/
 __pycache__/
 *.py[cod]
@@ -10,11 +13,20 @@ __pycache__/
 htmlcov/
 dist/
 build/
-data/*.db
-data/*.db-*
-gateway/.venv/
-receiver/.venv/
-grafana-storage/
-mosquitto-data/
-mosquitto-log/
 
+# PlatformIO / embedded firmware generated files
+.pio/
+.pioenvs/
+.piolibdeps/
+.vscode/
+*.bin
+*.elf
+*.hex
+*.map
+*.o
+*.a
+
+# Local firmware secrets and machine-specific configuration
+secrets.h
+credentials.h
+config.local.h
