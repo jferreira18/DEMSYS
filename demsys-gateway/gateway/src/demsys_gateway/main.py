@@ -2,10 +2,11 @@ import logging
 import sys
 from collections.abc import AsyncIterator, Generator
 from contextlib import asynccontextmanager
-from typing import Annotated
+from datetime import datetime
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Query
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from demsys_gateway.config import Settings, get_settings
@@ -18,6 +19,7 @@ from demsys_gateway.database import (
 )
 from demsys_gateway.models import TelemetryReading
 from demsys_gateway.mqtt_client import TelemetrySubscriber
+from demsys_gateway.pipeline import TelemetryQuery, list_telemetry_readings
 from demsys_gateway.schemas import GatewayResponse, HealthResponse, TelemetryReadingResponse
 
 
@@ -83,11 +85,23 @@ def create_app(
     def readings(
         session: Annotated[Session, Depends(db_session)],
         limit: Annotated[int, Query(ge=1, le=1000)] = 100,
+        node_id: Annotated[str | None, Query(min_length=3, max_length=64)] = None,
+        received_after: datetime | None = None,
+        received_before: datetime | None = None,
+        sensor_after: datetime | None = None,
+        sensor_before: datetime | None = None,
+        sort: Literal["asc", "desc"] = "desc",
     ) -> list[TelemetryReading]:
-        statement = (
-            select(TelemetryReading).order_by(TelemetryReading.received_at.desc()).limit(limit)
+        query = TelemetryQuery(
+            node_id=node_id,
+            received_after=received_after,
+            received_before=received_before,
+            sensor_after=sensor_after,
+            sensor_before=sensor_before,
+            limit=limit,
+            sort=sort,
         )
-        return list(session.scalars(statement).all())
+        return list_telemetry_readings(session, query)
 
     return api
 

@@ -4,64 +4,18 @@ import json
 import logging
 import threading
 from collections.abc import Callable
-from datetime import UTC, datetime
 
 import paho.mqtt.client as mqtt
 from paho.mqtt.enums import CallbackAPIVersion
 from pydantic import ValidationError
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
 from demsys_gateway.config import Settings
 from demsys_gateway.models import TelemetryReading
+from demsys_gateway.pipeline import store_telemetry_packet
 from demsys_gateway.schemas import TelemetryPacket
 
 logger = logging.getLogger(__name__)
-
-
-def store_telemetry_packet(
-    session_factory: sessionmaker[Session],
-    packet: TelemetryPacket,
-    mqtt_topic: str | None = None,
-) -> TelemetryReading:
-    reading = TelemetryReading(
-        schema_version=packet.schema_version,
-        node_id=packet.node_id,
-        sequence=packet.sequence,
-        sensor_timestamp=packet.timestamp,
-        received_at=datetime.now(UTC),
-        latitude=packet.latitude,
-        longitude=packet.longitude,
-        battery_voltage=packet.battery_voltage,
-        air_temperature_c=packet.readings.air_temperature_c,
-        air_humidity_pct=packet.readings.air_humidity_pct,
-        soil_moisture_raw=packet.readings.soil_moisture_raw,
-        soil_temperature_c=packet.readings.soil_temperature_c,
-        light_lux=packet.readings.light_lux,
-        mqtt_topic=mqtt_topic,
-    )
-
-    with session_factory() as session:
-        session.add(reading)
-        try:
-            session.commit()
-        except IntegrityError:
-            session.rollback()
-            logger.info(
-                "duplicate telemetry ignored",
-                extra={"node_id": packet.node_id, "sequence": packet.sequence},
-            )
-            existing = (
-                session.query(TelemetryReading)
-                .filter(
-                    TelemetryReading.node_id == packet.node_id,
-                    TelemetryReading.sequence == packet.sequence,
-                )
-                .one()
-            )
-            return existing
-        session.refresh(reading)
-        return reading
 
 
 def parse_packet(payload: bytes) -> TelemetryPacket:

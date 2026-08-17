@@ -1,16 +1,23 @@
 from collections.abc import Generator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
 
 from demsys_gateway.config import Settings
 from demsys_gateway.database import create_database_engine, create_session_factory, create_tables
 from demsys_gateway.main import create_app
 from demsys_gateway.models import TelemetryReading
-from demsys_gateway.mqtt_client import parse_packet, store_telemetry_packet
+from demsys_gateway.mqtt_client import parse_packet
+from demsys_gateway.pipeline import (
+    TelemetryQuery,
+    list_telemetry_readings,
+    store_telemetry_packet,
+)
 from demsys_gateway.schemas import TelemetryPacket
 
 
@@ -35,6 +42,13 @@ def client(settings: Settings) -> Generator[TestClient, None, None]:
     app = create_app(settings=settings, database_engine=engine, session_factory=session_factory)
     with TestClient(app) as test_client:
         yield test_client
+
+
+@pytest.fixture()
+def session_factory(settings: Settings) -> sessionmaker[Session]:
+    engine = create_database_engine(settings)
+    create_tables(engine)
+    return create_session_factory(engine)
 
 
 def valid_packet_data() -> dict[str, object]:
@@ -138,3 +152,82 @@ def test_database_insertion(settings: Settings) -> None:
     assert row.sequence == 42
     assert row.latitude == 41.8240
     assert row.longitude == -71.4128
+
+
+def test_duplicate_packet_sequence_is_idempotent(
+    session_factory: sessionmaker[Session],
+) -> None:
+    packet = TelemetryPacket.model_validate(valid_packet_data())
+
+    first = store_telemetry_packet(session_factory, packet)
+    second = store_telemetry_packet(session_factory, packet)
+
+    with session_factory() as session:
+        rows = list(session.scalars(select(TelemetryReading)).all())
+
+    assert second.id == first.id
+    assert len(rows) == 1
+
+
+def test_reading_query_filters_by_node_and_sensor_time(
+    session_factory: sessionmaker[Session],
+) -> None:
+    first_data = valid_packet_data()
+    first_data["node_id"] = "garden-node-001"
+    first_data["sequence"] = 1
+    first_data["timestamp"] = "2026-07-30T02:00:00Z"
+    second_data = valid_packet_data()
+    second_data["node_id"] = "garden-node-001"
+    second_data["sequence"] = 2
+    second_data["timestamp"] = "2026-07-30T03:00:00Z"
+    other_node_data = valid_packet_data()
+    other_node_data["node_id"] = "greenhouse-001"
+    other_node_data["sequence"] = 1
+    other_node_data["timestamp"] = "2026-07-30T04:00:00Z"
+
+    store_telemetry_packet(session_factory, TelemetryPacket.model_validate(first_data))
+    store_telemetry_packet(session_factory, TelemetryPacket.model_validate(second_data))
+    store_telemetry_packet(session_factory, TelemetryPacket.model_validate(other_node_data))
+
+    with session_factory() as session:
+        readings = list_telemetry_readings(
+            session,
+            TelemetryQuery(
+                node_id="garden-node-001",
+                sensor_after=datetime(2026, 7, 30, 2, 30, tzinfo=UTC),
+                sort="asc",
+            ),
+        )
+
+    assert [reading.sequence for reading in readings] == [2]
+
+
+def test_readings_endpoint_supports_future_query_filters(settings: Settings) -> None:
+    engine = create_database_engine(settings)
+    session_factory = create_session_factory(engine)
+    app = create_app(settings=settings, database_engine=engine, session_factory=session_factory)
+    create_tables(engine)
+
+    base_time = datetime(2026, 7, 30, 2, 0, tzinfo=UTC)
+    for sequence in range(3):
+        data = valid_packet_data()
+        data["sequence"] = sequence
+        data["timestamp"] = (base_time + timedelta(hours=sequence)).isoformat()
+        store_telemetry_packet(
+            session_factory,
+            TelemetryPacket.model_validate(data),
+            received_at=base_time + timedelta(minutes=sequence),
+        )
+
+    with TestClient(app) as test_client:
+        response = test_client.get(
+            "/api/v1/readings",
+            params={
+                "node_id": "garden-node-001",
+                "sensor_after": "2026-07-30T02:30:00Z",
+                "sort": "asc",
+            },
+        )
+
+    assert response.status_code == 200
+    assert [reading["sequence"] for reading in response.json()] == [1, 2]

@@ -73,6 +73,29 @@ demsys/sensors/garden-node-001/telemetry
 For host execution, `MQTT_HOST` defaults to `localhost` in the receiver package.
 Set `DEMSYS_NODE_LATITUDE` and `DEMSYS_NODE_LONGITUDE` to control the coordinates included in each mock telemetry packet.
 
+## Data Pipeline
+
+The storage pipeline is centered on the MQTT topic boundary:
+
+```text
+radio receiver or mock publisher
+  -> demsys/sensors/{node_id}/telemetry
+  -> FastAPI MQTT subscriber
+  -> validated telemetry_readings rows in SQLite
+  -> /api/v1/readings queries
+```
+
+The API subscriber validates every JSON packet with the documented schema, records the MQTT topic, stores the gateway receive timestamp, and deduplicates retransmitted packets by `(node_id, sequence)`.
+
+Readings can be queried with optional filters:
+
+```bash
+curl "http://localhost:8000/api/v1/readings?node_id=garden-node-001&limit=50"
+curl "http://localhost:8000/api/v1/readings?sensor_after=2026-07-30T02:30:00Z&sort=asc"
+```
+
+Supported query parameters are `node_id`, `received_after`, `received_before`, `sensor_after`, `sensor_before`, `limit`, and `sort`.
+
 ## Tests and Quality Checks
 
 ```bash

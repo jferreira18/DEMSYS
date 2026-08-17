@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, Float, Integer, String, UniqueConstraint
+from sqlalchemy import DateTime, Float, Index, Integer, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -10,7 +10,11 @@ class Base(DeclarativeBase):
 
 class TelemetryReading(Base):
     __tablename__ = "telemetry_readings"
-    __table_args__ = (UniqueConstraint("node_id", "sequence", name="uq_node_sequence"),)
+    __table_args__ = (
+        UniqueConstraint("node_id", "sequence", name="uq_node_sequence"),
+        Index("ix_telemetry_node_received_at", "node_id", "received_at"),
+        Index("ix_telemetry_node_sensor_timestamp", "node_id", "sensor_timestamp"),
+    )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     schema_version: Mapped[int] = mapped_column(Integer, nullable=False)

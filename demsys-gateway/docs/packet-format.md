@@ -56,6 +56,28 @@ demsys/sensors/+/telemetry
 Individual sensor values may be absent or `null`. Nodes do not need to report every measurement in every packet.
 Coordinates may also be absent or `null` for nodes without known location metadata.
 
+## Storage and Querying
+
+Gateway storage maps each accepted packet to one `telemetry_readings` row. The gateway adds `received_at` and `mqtt_topic` during ingestion, while preserving the node-provided timestamp as `sensor_timestamp`.
+
+The API deduplicates readings by `(node_id, sequence)`. If the radio receiver republishes the same packet after a retry, the existing database row is returned instead of inserting a second copy.
+
+Stored readings are available through:
+
+```text
+GET /api/v1/readings
+```
+
+Useful query parameters:
+
+| Parameter | Notes |
+| --- | --- |
+| `node_id` | Restrict results to one sensor node. |
+| `received_after` / `received_before` | Filter by gateway ingestion time. |
+| `sensor_after` / `sensor_before` | Filter by node-provided sensor timestamp. |
+| `limit` | Return 1 to 1000 rows; default is 100. |
+| `sort` | `desc` for newest first or `asc` for oldest first. |
+
 ## Versioning
 
 The `schema_version` field allows the gateway to reject unknown packet shapes before storing them. Version `1` is the only supported schema in this MVP.
