@@ -17,7 +17,7 @@ constexpr int LORA_RST_PIN = 12;
 constexpr int LORA_BUSY_PIN = 13;
 constexpr int LORA_DIO1_PIN = 14;
 
-constexpr float LORA_FREQUENCY_MHZ = 915.0;
+constexpr float LORA_FREQUENCY_MHZ = 915.125;
 constexpr float LORA_BANDWIDTH_KHZ = 125.0;
 constexpr uint8_t LORA_SPREADING_FACTOR = 7;
 constexpr uint8_t LORA_CODING_RATE = 5;
@@ -44,7 +44,7 @@ void printRadioConfig()
 {
     Serial.println("LoRa radio parameters:");
     Serial.print("  Frequency: ");
-    Serial.print(LORA_FREQUENCY_MHZ, 1);
+    Serial.print(LORA_FREQUENCY_MHZ, 3);
     Serial.println(" MHz");
     Serial.print("  Bandwidth: ");
     Serial.print(LORA_BANDWIDTH_KHZ, 1);
