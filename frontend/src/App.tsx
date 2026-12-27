@@ -1,18 +1,25 @@
 import './App.css'
-import { useState } from 'react';
+import SensorCard from './components/SensorCard';
 
 function App(){
-  const [moisture, setMoisture] = useState(42);
-  
+
+  const sensors = [
+    {id:1, name: "Soil Moisture",reading: 42, unit:"%"},
+    {id:2, name: "Temperature",reading: 77, unit:"F"},
+    {id:3, name: "Humidity",reading: 42, unit:"%"},
+    {id:4, name: "Light",reading: 850, unit:"lux"},
+  ]
 
   return (
-    <div className='sensor-card'>
-      <h2>Soil Moisture</h2>
-      <p className='reading'>{moisture}%</p>
-      <p>Garden Node 001</p>
-      <button onClick={() => setMoisture(moisture+1)}>
-        Simulate Reading
-      </button>
+    <div className='sensor-grid'>
+     {sensors.map((sensor) => (
+      <SensorCard
+        key={sensor.id}
+        name={sensor.name}
+        reading={sensor.reading}
+        unit={sensor.unit}
+      />
+     ))}
     </div>
   );
 }
