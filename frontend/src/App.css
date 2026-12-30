@@ -16,3 +16,21 @@
   gap: 16px;
   padding: 24px;
 }
+
+.weather-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 24px;
+}
+
+.weather-controls h2 {
+  width: 100%;
+}
+
+.weather-controls input,
+.weather-controls select {
+  padding: 10px;
+  border-radius: 6px;
+}
